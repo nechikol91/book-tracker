@@ -1,4 +1,5 @@
-
+// Адреса API для пошуку книг
+const URL = 'https://openlibrary.org/search.json?q=Dracula&limit=5';
 // Масив об'єктів із інформацією про книги
 const books = [
     { title: 'Маленький принц', author: 'Антуан де Сент-Екзюпері', pages: 240, finished: true },
@@ -57,8 +58,12 @@ function renderBooks(books) {
         <option value="finished" ${book.finished ? 'selected' : ''}>Прочитано</option>
         `;
 
+        // Створюємо абзац для року видання
+        const year = document.createElement('p');
+        year.textContent = `Рік видання: ${book.year || 'Невідомо'}`;
+
         // Додаємо заголовок, автора та список статусу до картки
-        article.append(title, author, status);
+        article.append(title, author, year, status);
 
         // Додаємо готову картку до контейнера на сторінці
         listContainer.append(article);
@@ -193,3 +198,75 @@ const pagesPerDay = (pages, days) => Math.round(pages / days);
 
 // Викликаємо функцію та виводимо результат у консоль
 console.log('Сторінок на день:', pagesPerDay(100, 7));
+
+// Знаходимо елемент повідомлення про завантаження
+const loading = document.querySelector('#loading');
+
+// Знаходимо елемент повідомлення про помилку
+const errorMessage = document.querySelector('#error-message');
+
+// Асинхронна функція для отримання даних з Open Library API
+async function loadData() {
+    // Показуємо повідомлення про завантаження
+    loading.hidden = false;
+    // Приховуємо попереднє повідомлення про помилку
+    errorMessage.hidden = true;
+    try {
+         // Виконуємо GET-запит та очікуємо відповідь
+        const response = await fetch(URL);
+        // Перевіряємо успішність HTTP-запиту
+        if (!response.ok) {
+            throw new Error(`HTTP-помилка: ${response.status}`);
+        }
+                // Перетворюємо JSON-відповідь на об'єкт JavaScript
+        const data = await response.json();
+
+        // Виводимо отримані дані в консоль
+        console.log(data);
+        // Перевіряємо, чи знайдено книги
+        if (data.docs.length === 0) {
+        errorMessage.textContent = 'За запитом нічого не знайдено';
+        errorMessage.hidden = false;
+        return;
+    }
+        // Перетворюємо отримані дані під структуру наших книг
+        const apiBooks = data.docs.map(book => ({
+        title: book.title,
+        author: book.author_name?.join(', ') || 'Невідомий автор',
+        year: book.first_publish_year || 'Невідомо',
+        pages: null,
+        finished: false,
+        fromAPI: true
+    }));
+        // Видаляємо книги, отримані під час попереднього запиту
+        for (let i = books.length - 1; i >= 0; i--) {
+            if (books[i].fromAPI) {
+             books.splice(i, 1);
+    }
+    }
+        // Додаємо отримані книги до основного масиву
+        books.push(...apiBooks);
+
+        // Відображаємо оновлений список книг
+        renderBooks(books);
+
+    } catch (error) {
+        // Виводимо повідомлення про помилку користувачу
+        errorMessage.textContent = 'Не вдалося завантажити книги. Спробуйте ще раз.';
+        errorMessage.hidden = false;
+        console.error(error);
+
+    } finally {
+    // Приховуємо повідомлення після завершення запиту
+    loading.hidden = true;
+}
+}
+// Викликаємо функцію отримання даних з API
+loadData();
+// Знаходимо кнопку оновлення
+const refreshBtn = document.querySelector('#refresh-btn');
+
+// Повторно завантажуємо дані після натискання кнопки
+refreshBtn.addEventListener('click', () => {
+    loadData();
+});

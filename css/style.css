@@ -197,3 +197,8 @@ footer {
 .status-planned .status-indicator {
     background-color: #D99A32;
 }
+/* Оформлення повідомлення про помилку */
+#error-message {
+    color: #B22222;
+    font-weight: bold;
+}

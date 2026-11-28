@@ -1,102 +1,100 @@
+// Обрано Vue 3 через простоту інтеграції в наявний HTML-проєкт
+// та зручну реалізацію реактивного оновлення інтерфейсу.
 // Адреса API для пошуку книг
-const URL = 'https://openlibrary.org/search.json?q=Dracula&limit=5';
+const API_URL = 'https://openlibrary.org/search.json?q=Dracula&limit=5';
 // Масив об'єктів із інформацією про книги
-const books = [
-    { title: 'Маленький принц', author: 'Антуан де Сент-Екзюпері', pages: 240, finished: true },
-    { title: 'Шерлок Холмс', author: 'Артур Конан Дойл', pages: 250, finished: false },
-    { title: 'Дракула', author: 'Брем Стокер', pages: 260, finished: false }
-];
 
-// Знаходимо всі статичні картки з класом card та видаляємо їх
-document.querySelectorAll('.card').forEach(card => card.remove());
+// Компонент для відображення окремої книги
+// Компонент для відображення окремої книги
+// Компонент для відображення окремої книги
+const BookRow = {
+    // Властивості компонента
+    props: ['id', 'title', 'author', 'pages', 'status', 'year'],
 
-// Знаходимо HTML-елемент, у якому будуть відображатися книги
-const listContainer = document.querySelector('#books-list');
+    // Оголошуємо подію зміни статусу книги
+    emits: ['toggle-status'],
 
-// Функція для відображення списку книг на сторінці
-function renderBooks(books) {
-    // Очищаємо контейнер перед додаванням нових карток
-    listContainer.innerHTML = '';
+    // HTML-шаблон компонента
+    template: `
+        <article class="card" :class="{ unread: !status }">
+            <h3>{{ title }}</h3>
+            <p>Автор: {{ author }}</p>
+            <p>Кількість сторінок: {{ pages ?? 'Невідомо' }}</p>
+            <p>Рік видання: {{ year || 'Невідомо' }}</p>
 
-    // Перебираємо кожну книгу з масиву
-    books.forEach(book => {
-        // Створюємо HTML-елемент article для картки книги
-        const article = document.createElement('article');
+            <button type="button" @click="$emit('toggle-status', id)">
+                Статус: {{ status ? 'Прочитано' : 'Читаю' }}
+            </button>
+        </article>
+    `
+};
+// Створюємо Vue-застосунок із реактивним станом
+const app = Vue.createApp({
+    // Реєструємо компонент BookRow
+    components: {
+    BookRow
+    },
+    data() {
+        return {
+            // Масив об'єктів із інформацією про книги
+            books: [
+                {
+                    id: 1,
+                    title: 'Маленький принц',
+                    author: 'Антуан де Сент-Екзюпері',
+                    pages: 240,
+                    finished: true
+                },
+                {
+                    id: 2,
+                    title: 'Шерлок Холмс',
+                    author: 'Артур Конан Дойл',
+                    pages: 250,
+                    finished: false
+                },
+                {
+                    id: 3,
+                    title: 'Дракула',
+                    author: 'Брем Стокер',
+                    pages: 260,
+                    finished: false
+                }
+            ]
+        };
+    },
 
-        // Додаємо картці CSS-клас card
-        article.classList.add('card');
+    // Методи Vue-застосунку
+    methods: {
+        // Змінюємо статус книги за її ідентифікатором
+        toggleStatus(id) {
+            const book = this.books.find(book => book.id === id);
 
-        // Додаємо атрибут data-pages зі значенням кількості сторінок
-        article.setAttribute('data-pages', book.pages);
-
-        // Якщо книга ще не прочитана, додаємо клас unread
-        if (!book.finished) {
-            article.classList.add('unread');
+            if (book) {
+                book.finished = !book.finished;
+            }
         }
-
-        // Створюємо заголовок для назви книги
-        const title = document.createElement('h3');
-
-        // Встановлюємо текст заголовка
-        title.textContent = book.title;
-
-        // Створюємо абзац для інформації про автора
-        const author = document.createElement('p');
-
-        // Додаємо текст з ім'ям автора
-        author.textContent = `Автор: ${book.author}`;
-
-        // Створюємо список для зміни статусу книги
-        const status = document.createElement('select');
-
-        // Додаємо списку CSS-клас book-status
-        status.classList.add('book-status');
-
-        // Додаємо варіанти статусу та вибираємо поточний статус книги
-        status.innerHTML = `
-        <option value="reading" ${!book.finished ? 'selected' : ''}>Читаю</option>
-        <option value="finished" ${book.finished ? 'selected' : ''}>Прочитано</option>
-        `;
-
-        // Створюємо абзац для року видання
-        const year = document.createElement('p');
-        year.textContent = `Рік видання: ${book.year || 'Невідомо'}`;
-
-        // Додаємо заголовок, автора та список статусу до картки
-        article.append(title, author, year, status);
-
-        // Додаємо готову картку до контейнера на сторінці
-        listContainer.append(article);
-    });
-
-    // Підраховуємо кількість прочитаних книг
-    const finishedCount = books.filter(book => book.finished).length;
-
-    // Оновлюємо лічильник прочитаних книг на сторінці
-    document.querySelector('#books-count').textContent = finishedCount;
-}
-
-// Викликаємо функцію для початкового відображення книг на сторінці
-renderBooks(books);
-
-// Додаємо обробник події change для відстеження зміни статусу книги
-listContainer.addEventListener('change', event => {
-
-    // Перевіряємо, чи змінено саме список статусу книги
-    if (event.target.classList.contains('book-status')) {
-
-        // Знаходимо індекс картки, у якій змінили статус
-        const index = Array.from(listContainer.children).indexOf(
-            event.target.closest('.card')
-        );
-
-        // Оновлюємо статус книги в масиві
-        books[index].finished = event.target.value === 'finished';
-
-        // Повторно відображаємо список та оновлюємо лічильник
-        renderBooks(books);
     }
 });
+
+// Підключаємо Vue-застосунок до HTML-контейнера
+const vm = app.mount('#app');
+
+// Тимчасово використовуємо реактивний масив у старому коді
+const books = vm.books;
+
+// Знаходимо всі статичні картки з класом card та видаляємо їх
+//document.querySelectorAll('.card').forEach(card => card.remove());
+
+// Функція для відображення списку книг на сторінці
+
+// Ручний рендеринг списку книг замінено
+// компонентом BookRow та директивою v-for у Vue 3.
+
+// Викликаємо функцію для початкового відображення книг на сторінці
+//renderBooks(books);
+
+// Додаємо обробник події change для відстеження зміни статусу книги
+//Видалений старий обробник зміни статусу
 
 // Знаходимо форму додавання книги
 const form = document.querySelector('#book-form');
@@ -142,6 +140,7 @@ form.addEventListener('submit', event => {
 
     // Створюємо об'єкт нової книги
     const newBook = {
+        id: crypto.randomUUID(),
         title: title,
         author: author,
         pages: pages,
@@ -152,7 +151,7 @@ form.addEventListener('submit', event => {
     books.push(newBook);
 
     // Повторно відображаємо список книг з оновленого масиву
-    renderBooks(books);
+    //renderBooks(books);
 
     // Очищаємо поля форми після додавання книги
     form.reset();
@@ -213,7 +212,7 @@ async function loadData() {
     errorMessage.hidden = true;
     try {
          // Виконуємо GET-запит та очікуємо відповідь
-        const response = await fetch(URL);
+        const response = await fetch(API_URL);
         // Перевіряємо успішність HTTP-запиту
         if (!response.ok) {
             throw new Error(`HTTP-помилка: ${response.status}`);
@@ -231,6 +230,7 @@ async function loadData() {
     }
         // Перетворюємо отримані дані під структуру наших книг
         const apiBooks = data.docs.map(book => ({
+        id: crypto.randomUUID(),
         title: book.title,
         author: book.author_name?.join(', ') || 'Невідомий автор',
         year: book.first_publish_year || 'Невідомо',
@@ -248,7 +248,7 @@ async function loadData() {
         books.push(...apiBooks);
 
         // Відображаємо оновлений список книг
-        renderBooks(books);
+        //renderBooks(books);
 
     } catch (error) {
         // Виводимо повідомлення про помилку користувачу

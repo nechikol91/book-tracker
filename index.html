@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="uk">
 <head>
+    <!-- Підключення фреймворку Vue 3 через CDN -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="script.js" defer></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -21,7 +23,7 @@
     </div>
 </header>
 
-<main>
+<main id="app">
 
     <section id="addbook">
     <h2>Додати книгу</h2>
@@ -77,41 +79,27 @@
 
         <section id="mybooks">
             <h2>Мої книги</h2>
-            <p>Прочитано книг: <span id="books-count">0</span></p>
+            <p>Прочитано книг: 
+                <span id="books-count">
+                {{ books.filter(book => book.finished).length }}
+                </span>
+            </p>
             <button id="refresh-btn" type="button">Оновити</button>
             <p id="loading" hidden>Завантаження книг...</p>
             <p id="error-message" hidden></p>
+            
             <div class="cards" id="books-list">
-
-                <article class="card">
-                    <div class="book-cover"></div>
-                    <h3>Маленький принц</h3>
-                    <p>Автор: Антуан де Сент-Екзюпері</p>
-                    <p class="book-status status-read">
-                        <span class="status-indicator"></span>
-                        Статус: Прочитано
-                    </p>
-                </article>
-
-                <article class="card">
-                    <div class="book-cover"></div>
-                    <h3>Шерлок Холмс</h3>
-                    <p>Автор: Артур Конан Дойл</p>
-                    <p class="book-status status-reading">
-                        <span class="status-indicator"></span>
-                        Статус: Читаю
-                    </p>
-                </article>
-
-                <article class="card">
-                    <div class="book-cover"></div>
-                    <h3>Дракула</h3>
-                    <p>Автор: Брем Стокер</p>
-                    <p class="book-status status-planned">
-                        <span class="status-indicator"></span>
-                        Статус: Заплановано
-                    </p>
-                </article>
+            <book-row
+                v-for="book in books"
+                :key="book.id"
+                :id="book.id"
+                :title="book.title"
+                :author="book.author"
+                :pages="book.pages"
+                :status="book.finished"
+                :year="book.year"
+                @toggle-status="toggleStatus">
+            </book-row>
 
             </div>
         </section>
